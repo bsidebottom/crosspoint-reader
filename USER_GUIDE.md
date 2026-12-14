@@ -83,6 +83,8 @@ The X4 Pro has a built-in frontlight with adjustable brightness and warmth. It i
 
 If the frontlight doesn't come back on after the device wakes from sleep, check **Restore Light on Wake** in **[Display Settings](#361-display)** (on by default). Turning it off is intentional if you'd rather have the light stay off on wake and switch it on yourself each time — but it's easy to forget you changed it.
 
+To turn the light on automatically at wake during certain hours, enable **Auto Light** in **[Display Settings](#361-display)** and set **Turn On From** and **Turn On Until**. Times use 15-minute increments and can cross midnight (for example, 22:00–06:00). The schedule uses the configured local clock and only turns the light on when the device boots or wakes during that window.
+
 ---
 
 ## 2. Power & Startup
@@ -247,6 +249,8 @@ The Settings screen allows you to configure the device's behavior. There are a f
   - "Always" - Always hide battery percentage
 
 - **Refresh Frequency**: Set how often the screen does a full refresh while reading to reduce ghosting; options are every 1, 5, 10, 15, or 30 pages.
+
+- **Auto Light (X4 Pro)**: Turn the frontlight on when the device wakes during the selected local-time window. Set its start and end times in 15-minute increments; the interval may cross midnight.
 
 - **UI Theme**: Set which UI theme to use:
   

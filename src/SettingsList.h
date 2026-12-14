@@ -249,6 +249,14 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
         SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
                             StrId::STR_CAT_DISPLAY),
 #if FREEINK_CAP_FRONTLIGHT
+        SettingInfo::Toggle(StrId::STR_AUTO_LIGHT, &CrossPointSettings::autoLightEnabled, "autoLightEnabled",
+                            StrId::STR_CAT_DISPLAY),
+        SettingInfo::Value(StrId::STR_AUTO_LIGHT_START, &CrossPointSettings::autoLightStart,
+                           {0, CrossPointSettings::AUTO_LIGHT_SLOTS_PER_DAY - 1, 1}, "autoLightStart",
+                           StrId::STR_CAT_DISPLAY),
+        SettingInfo::Value(StrId::STR_AUTO_LIGHT_END, &CrossPointSettings::autoLightEnd,
+                           {0, CrossPointSettings::AUTO_LIGHT_SLOTS_PER_DAY - 1, 1}, "autoLightEnd",
+                           StrId::STR_CAT_DISPLAY),
         SettingInfo::Toggle(StrId::STR_RESTORE_LIGHT_ON_WAKE, &CrossPointSettings::frontlightRestoreOnWake,
                             "frontlightRestoreOnWake", StrId::STR_CAT_DISPLAY),
 #endif
