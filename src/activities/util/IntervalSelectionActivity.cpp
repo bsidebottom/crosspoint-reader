@@ -19,6 +19,7 @@ constexpr fui::ActionId ACTION_SLIDER = 1;
 constexpr fui::ActionId ACTION_STEP = 2;
 constexpr fui::ActionId ACTION_OK = 4;
 constexpr fui::ActionId ACTION_CHROME = 5;  // absorbs taps on the dialog body; no handler
+constexpr int QUARTER_HOUR_MINUTES = 15;
 }  // namespace
 
 IntervalSelectionActivity::IntervalSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -26,7 +27,7 @@ IntervalSelectionActivity::IntervalSelectionActivity(GfxRenderer& renderer, Mapp
                                                      const int initialValue, const int minValue, const int maxValue,
                                                      const int smallStep, const int largeStep,
                                                      const StrId valueFormatId, const bool readerActivity,
-                                                     const StrId maxBoundaryLabelId)
+                                                     const StrId maxBoundaryLabelId, const bool quarterHourTime)
     : Activity(activityName, renderer, mappedInput),
       UiAppHost(renderer),
       titleId(titleId),
@@ -37,7 +38,8 @@ IntervalSelectionActivity::IntervalSelectionActivity(GfxRenderer& renderer, Mapp
       maxValue(maxValue),
       smallStep(smallStep),
       largeStep(largeStep),
-      readerActivity(readerActivity) {}
+      readerActivity(readerActivity),
+      quarterHourTime(quarterHourTime) {}
 
 int IntervalSelectionActivity::clampedValue(const int candidate) const {
   return std::clamp(candidate, minValue, maxValue);
@@ -145,7 +147,10 @@ void IntervalSelectionActivity::loop() {
 }
 
 void IntervalSelectionActivity::formatValue(char* buffer, const size_t size, const int forValue) const {
-  if (maxBoundaryLabelId != StrId::STR_NONE_OPT && forValue == maxValue) {
+  if (quarterHourTime) {
+    const int minutes = forValue * QUARTER_HOUR_MINUTES;
+    snprintf(buffer, size, "%02d:%02d", minutes / 60, minutes % 60);
+  } else if (maxBoundaryLabelId != StrId::STR_NONE_OPT && forValue == maxValue) {
     snprintf(buffer, size, "%s", I18N.get(maxBoundaryLabelId));
   } else if (valueFormatId != StrId::STR_NONE_OPT) {
     snprintf(buffer, size, I18N.get(valueFormatId), static_cast<unsigned int>(forValue));
@@ -171,7 +176,8 @@ void IntervalSelectionActivity::buildIntervalScreen(UiScreen& screen) {
   for (const auto& [labelId, step] :
        {std::pair{StrId::STR_STEP_HINT_FRONT, smallStep}, std::pair{StrId::STR_STEP_HINT_SIDE, largeStep}}) {
     if (valueFormatId != StrId::STR_NONE_OPT) {
-      snprintf(stepText, sizeof(stepText), I18N.get(valueFormatId), static_cast<unsigned int>(step));
+      const auto stepValue = static_cast<unsigned int>(quarterHourTime ? step * QUARTER_HOUR_MINUTES : step);
+      snprintf(stepText, sizeof(stepText), I18N.get(valueFormatId), stepValue);
     } else {
       snprintf(stepText, sizeof(stepText), "%d", step);
     }

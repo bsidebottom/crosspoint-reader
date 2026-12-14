@@ -38,6 +38,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "platform/UsbSerialJtagHandoff.h"
+#include "util/AutoLightSchedule.h"
 #include "util/ButtonNavigator.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
@@ -557,12 +558,20 @@ void setup() {
   // timestamps, loan-expiry checks).
   trustedtime::init();
 
-  // Brightness and warmth are always restored. A normal wake starts with the
-  // light off unless Restore Light on Wake is enabled; silent maintenance
-  // reboots replay the live state captured at restart, so they neither go dark
-  // nor light up against the user's wake preference.
+  // Brightness and warmth are always restored. Auto Light can turn it on for a
+  // scheduled local-time window; otherwise normal wakes follow Restore Light on
+  // Wake. Silent maintenance reboots replay the live state captured at restart.
+  uint8_t localHour = 0;
+  uint8_t localMinute = 0;
+  const bool autoLightOn =
+      !isSilentReboot && BoardConfig::isX4Pro() && SETTINGS.autoLightEnabled && halClock.getTime(localHour, localMinute) &&
+      auto_light::isInWindow(
+          static_cast<uint16_t>(localHour * 60 + localMinute),
+          static_cast<uint16_t>(SETTINGS.autoLightStart * CrossPointSettings::AUTO_LIGHT_SLOT_MINUTES),
+          static_cast<uint16_t>(SETTINGS.autoLightEnd * CrossPointSettings::AUTO_LIGHT_SLOT_MINUTES));
   const bool restoreLightOn =
-      isSilentReboot ? silentRebootLightOn : (SETTINGS.frontlightOn != 0 && SETTINGS.frontlightRestoreOnWake != 0);
+      isSilentReboot ? silentRebootLightOn
+                     : (autoLightOn || (SETTINGS.frontlightOn != 0 && SETTINGS.frontlightRestoreOnWake != 0));
   Frontlight.begin(SETTINGS.frontlightBrightness, SETTINGS.frontlightWarmth, restoreLightOn);
 
   switch (wakeupReason) {

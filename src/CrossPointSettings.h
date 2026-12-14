@@ -370,6 +370,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t frontlightBrightness = 60;
   uint8_t frontlightWarmth = 50;  // 0 = cool .. 100 = warm
   uint8_t frontlightOn = 0;
+  static constexpr uint8_t AUTO_LIGHT_SLOT_MINUTES = 15;
+  static constexpr uint8_t AUTO_LIGHT_SLOTS_PER_DAY = 24 * 60 / AUTO_LIGHT_SLOT_MINUTES;
+  // Quarter-hour slots from midnight; defaults to 22:00–06:00.
+  uint8_t autoLightEnabled = 0;
+  uint8_t autoLightStart = 22 * 60 / AUTO_LIGHT_SLOT_MINUTES;
+  uint8_t autoLightEnd = 6 * 60 / AUTO_LIGHT_SLOT_MINUTES;
   // Restore the saved on/off state after a normal boot or wake. Brightness and
   // warmth are always remembered even when this is disabled.
   uint8_t frontlightRestoreOnWake = 1;

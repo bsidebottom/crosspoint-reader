@@ -62,6 +62,16 @@ void SettingsActivity::rebuildSettingsLists() {
 
   for (const auto& setting : getSettingsList(&sdFontSystem.registry(), &dictionaries)) {
     if (setting.category == StrId::STR_NONE_OPT || home_button::isSetting(setting.valuePtr)) continue;
+    const bool autoLightSetting =
+        setting.valuePtr == &CrossPointSettings::autoLightEnabled ||
+        setting.valuePtr == &CrossPointSettings::autoLightStart ||
+        setting.valuePtr == &CrossPointSettings::autoLightEnd;
+    if (autoLightSetting && (!BoardConfig::isX4Pro() || !halClock.isAvailable())) continue;
+    if ((setting.valuePtr == &CrossPointSettings::autoLightStart ||
+         setting.valuePtr == &CrossPointSettings::autoLightEnd) &&
+        !SETTINGS.autoLightEnabled) {
+      continue;
+    }
     if (setting.category == StrId::STR_CAT_DISPLAY) {
       // The sunlight fading fix is a grayscale-waveform compensation that does
       // not apply on the X4 Pro / X4 Classic (plain OTP waveform, same panels).
@@ -335,6 +345,11 @@ void SettingsActivity::toggleCurrentSetting() {
     }
     setting.valueSetter((cur + 1) % totalValues);
   } else if (setting.type == SettingType::VALUE && setting.valuePtr != nullptr) {
+    if (setting.valuePtr == &CrossPointSettings::autoLightStart ||
+        setting.valuePtr == &CrossPointSettings::autoLightEnd) {
+      openAutoLightTimePicker(setting.valuePtr, setting.nameId);
+      return;
+    }
     const int8_t currentValue = SETTINGS.*(setting.valuePtr);
     if (currentValue + setting.valueRange.step > setting.valueRange.max) {
       SETTINGS.*(setting.valuePtr) = setting.valueRange.min;
@@ -501,6 +516,24 @@ void SettingsActivity::openSleepTimeoutPicker() {
       });
 }
 
+void SettingsActivity::openAutoLightTimePicker(uint8_t CrossPointSettings::* valuePtr, const StrId titleId) {
+  auto activity = makeUniqueNoThrow<IntervalSelectionActivity>(
+      renderer, mappedInput, "AutoLightTime", titleId, SETTINGS.*valuePtr, 0,
+      CrossPointSettings::AUTO_LIGHT_SLOTS_PER_DAY - 1, 1, 4, StrId::STR_SLEEP_TIMER_VALUE_FORMAT, false,
+      StrId::STR_NONE_OPT, true);
+  if (!activity) {
+    LOG_ERR("SETTINGS", "OOM: auto-light time picker");
+    return;
+  }
+  startActivityForResult(std::move(activity), [this, valuePtr](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      SETTINGS.*valuePtr = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
+      SETTINGS.saveToFile();
+    }
+    requestUpdate();
+  });
+}
+
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
   if (setting.type == SettingType::ENUM && setting.valuePtr != nullptr) {
@@ -523,6 +556,13 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     return "";
   }
   if (setting.type == SettingType::VALUE && setting.valuePtr != nullptr) {
+    if (setting.valuePtr == &CrossPointSettings::autoLightStart ||
+        setting.valuePtr == &CrossPointSettings::autoLightEnd) {
+      const unsigned int minutes = (SETTINGS.*(setting.valuePtr)) * CrossPointSettings::AUTO_LIGHT_SLOT_MINUTES;
+      char timeBuffer[6];
+      snprintf(timeBuffer, sizeof(timeBuffer), "%02u:%02u", minutes / 60, minutes % 60);
+      return timeBuffer;
+    }
     if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
       if (SETTINGS.sleepTimeoutMinutes >= CrossPointSettings::SLEEP_TIMEOUT_NEVER_MINUTES) {
         return tr(STR_SLEEP_NEVER);
@@ -598,10 +638,16 @@ void SettingsActivity::drawChrome() {
 
 void SettingsActivity::drawFooter() {
   const int ring = ringPos();
+  const bool selectingAutoLightTime =
+      ring > 0 && ring <= settingsCount &&
+      ((*currentSettings)[ring - 1].valuePtr == &CrossPointSettings::autoLightStart ||
+       (*currentSettings)[ring - 1].valuePtr == &CrossPointSettings::autoLightEnd);
   const auto confirmLabel =
       (ring == 0) ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
-                  : (ring > 0 && (*currentSettings)[ring - 1].nameId == StrId::STR_TIME_TO_SLEEP ? tr(STR_SELECT)
-                                                                                                 : tr(STR_TOGGLE));
+                  : ((ring > 0 && (*currentSettings)[ring - 1].nameId == StrId::STR_TIME_TO_SLEEP) ||
+                             selectingAutoLightTime
+                         ? tr(STR_SELECT)
+                         : tr(STR_TOGGLE));
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), confirmLabel, tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

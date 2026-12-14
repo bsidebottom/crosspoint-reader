@@ -1,0 +1,3 @@
+add_executable(AutoLightScheduleTest AutoLightScheduleTest.cpp)
+target_link_libraries(AutoLightScheduleTest PRIVATE crosspoint_test_common GTest::gtest_main)
+gtest_discover_tests(AutoLightScheduleTest)
